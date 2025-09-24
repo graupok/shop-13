@@ -161,7 +161,7 @@ export function Header() {
             id={mobileMenuId}
             role="dialog"
             aria-modal="true"
-            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[100] border-l border-border shadow-xl flex flex-col"
+            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[10000] border-l border-border shadow-xl flex flex-col"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <div className="flex items-center gap-3">
