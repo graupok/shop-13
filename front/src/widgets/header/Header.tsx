@@ -11,6 +11,9 @@ import { LanguageSwitcherDropdown } from '../../features/lang-switcher/LanguageS
 import { ThemeSwitcher } from '../../features/theme-switcher/ThemeSwitcher';
 import { CurrencySwitcher } from '../../features/currency/CurrencySwitcher';
 import { Heart, ShoppingCart, User } from 'lucide-react';
+import { LanguageDrawerButton } from '../../features/lang-switcher/LanguageDrawer';
+import { CurrencyDrawerButton } from '../../features/currency/CurrencyDrawer';
+import { ThemeDrawerButton } from '../../features/theme-switcher/ThemeDrawer';
 
 export function Header() {
   const { t } = useTranslation();
@@ -24,6 +27,17 @@ export function Header() {
   useEffect(() => setMounted(true), []);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false); // mobile menu (slide-over)
+
+  // Lock background scroll when the mobile menu is open
+  useEffect(() => {
+    const classes = ['overflow-hidden', 'touch-none'];
+    if (isMenuOpen) {
+      document.body.classList.add(...classes);
+    } else {
+      document.body.classList.remove(...classes);
+    }
+    return () => document.body.classList.remove(...classes);
+  }, [isMenuOpen]);
 
   const handleSearch = (query: string) => {
     if (query.trim()) {
@@ -139,7 +153,7 @@ export function Header() {
       {isMenuOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/30 z-[60]"
+            className="fixed inset-0 bg-black/40 z-[90]"
             aria-hidden="true"
             onClick={() => setIsMenuOpen(false)}
           />
@@ -147,12 +161,11 @@ export function Header() {
             id={mobileMenuId}
             role="dialog"
             aria-modal="true"
-            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[70] border-l border-border shadow-xl flex flex-col"
+            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[100] border-l border-border shadow-xl flex flex-col"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <div className="flex items-center gap-3">
                 <Logo />
-                <h2 className="text-base font-semibold">{t('navigation.settings')}</h2>
               </div>
               <button
                 type="button"
@@ -165,10 +178,10 @@ export function Header() {
                 </svg>
               </button>
             </div>
-            <div className="p-4 space-y-4">
-              <CurrencySwitcher variant="compact" showLabel={true} />
-              <LanguageSwitcherDropdown />
-              <ThemeSwitcher />
+            <div className="p-4 space-y-3">
+              <LanguageDrawerButton />
+              <CurrencyDrawerButton />
+              <ThemeDrawerButton />
             </div>
           </aside>
         </>
