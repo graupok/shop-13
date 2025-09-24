@@ -51,23 +51,25 @@ export function CurrencyDrawerButton({ className = '' }: { className?: string })
           <ul className="p-2">
             {active.map(cur => (
               <li key={cur.code}>
-                <button
-                  onClick={() => onSelect(cur.code)}
-                  className={`w-full text-left px-4 py-3 rounded-md flex items-center justify-between hover:bg-muted transition-colors ${cur.code === selected.code ? 'bg-muted' : ''}`}
-                  aria-current={cur.code === selected.code ? 'true' : undefined}
-                >
-                  <div className="flex items-center gap-3">
-                    <CurrencyFlag currencyCode={cur.code} size={20} />
-                    <div>
-                      <div className="font-medium">{cur.code}</div>
-                      <div className="text-xs text-muted-foreground">{cur.name}</div>
+                <DrawerClose asChild>
+                  <button
+                    onClick={() => onSelect(cur.code)}
+                    className={`w-full text-left px-4 py-3 rounded-md flex items-center justify-between hover:bg-muted transition-colors ${cur.code === selected.code ? 'bg-muted' : ''}`}
+                    aria-current={cur.code === selected.code ? 'true' : undefined}
+                  >
+                    <div className="flex items-center gap-3">
+                      <CurrencyFlag currencyCode={cur.code} size={20} />
+                      <div>
+                        <div className="font-medium">{cur.code}</div>
+                        <div className="text-xs text-muted-foreground">{cur.name}</div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-medium">{cur.symbol}</div>
-                    <div className="text-xs text-muted-foreground">1 USD = {cur.rate.toFixed(cur.code === 'JPY' ? 0 : 2)} {cur.code}</div>
-                  </div>
-                </button>
+                    <div className="text-right">
+                      <div className="font-medium">{cur.symbol}</div>
+                      <div className="text-xs text-muted-foreground">1 USD = {cur.rate.toFixed(cur.code === 'JPY' ? 0 : 2)} {cur.code}</div>
+                    </div>
+                  </button>
+                </DrawerClose>
               </li>
             ))}
           </ul>
