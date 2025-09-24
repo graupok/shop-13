@@ -153,7 +153,7 @@ export function Header() {
       {isMenuOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/40 z-[90]"
+            className="fixed inset-0 bg-black/40 z-[9999]"
             aria-hidden="true"
             onClick={() => setIsMenuOpen(false)}
           />
