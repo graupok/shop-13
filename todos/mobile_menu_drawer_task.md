@@ -23,15 +23,15 @@ Updated: 2025-09-24
 ## Tasks
 - [x] Read front/README.md and server/README.md to align with architecture and SEO/a11y guidance
 - [x] Analyze current Header mobile menu and BottomNav z-indexes
-- [ ] Increase z-index of mobile slide-over and overlay above BottomNav
-- [ ] Lock page scroll when mobile slide-over is open
-- [ ] Remove `navigation.settings` text from mobile slide-over header
-- [ ] Create Language drawer with full list, sticky header: title + close, content scrollable
-- [ ] Create Currency drawer with selection, sticky header, refresh rates action if needed
-- [ ] Create Theme drawer with themes list, sticky header
-- [ ] Replace mobile slide-over content with three full-width buttons that open drawers
-- [ ] Ensure drawers have h-[60–70vh], max-h, overflow-y-auto; overlays have highest z-index
-- [ ] A11y: aria-modal, aria-labelledby, aria-label, focusable close button; keyboard accessible
+- [x] Increase z-index of mobile slide-over and overlay above BottomNav
+- [x] Lock page scroll when mobile slide-over is open
+- [x] Remove `navigation.settings` text from mobile slide-over header
+- [x] Create Language drawer with full list, sticky header: title + close, content scrollable
+- [x] Create Currency drawer with selection, sticky header, refresh rates action if needed
+- [x] Create Theme drawer with themes list, sticky header
+- [x] Replace mobile slide-over content with three full-width buttons that open drawers
+- [x] Ensure drawers have h-[60–70vh], max-h, overflow-y-auto; overlays have highest z-index
+- [x] A11y: aria-modal, aria-labelledby, aria-label, focusable close button; keyboard accessible
 - [ ] Visual QA: drawers cover BottomNav; mobile slide-over covers BottomNav; no background scroll; overlay click closes
 - [ ] Performance: avoid layout shift; keep images lazy; no heavy work on open
 - [ ] Update docs if needed (not required now)
