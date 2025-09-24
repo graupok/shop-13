@@ -151,41 +151,41 @@ export function Header() {
 
       {/* Mobile slide-over menu */}
       {isMenuOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/40 z-[9999]"
-            aria-hidden="true"
-            onClick={() => setIsMenuOpen(false)}
-          />
-          <aside
-            id={mobileMenuId}
-            role="dialog"
-            aria-modal="true"
-            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[10000] border-l border-border shadow-xl flex flex-col"
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <div className="flex items-center gap-3">
-                <Logo />
-              </div>
-              <button
-                type="button"
-                className="p-2 rounded-md hover:bg-surface-alt"
-                aria-label={t('navigation.closeMenu')}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <LanguageDrawerButton />
-              <CurrencyDrawerButton />
-              <ThemeDrawerButton />
-            </div>
-          </aside>
-        </>
+        <div
+          className="fixed inset-0 bg-black/40 z-[9999]"
+          aria-hidden="true"
+          onClick={() => setIsMenuOpen(false)}
+        />
       )}
+
+      <aside
+        id={mobileMenuId}
+        role="dialog"
+        aria-modal={isMenuOpen}
+        aria-hidden={!isMenuOpen}
+        className={`fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[10000] border-l border-border shadow-xl flex flex-col transform transition-transform duration-300 ease-in-out ${isMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'}`}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="flex items-center gap-3">
+            <Logo />
+          </div>
+          <button
+            type="button"
+            className="p-2 rounded-md hover:bg-surface-alt"
+            aria-label={t('navigation.closeMenu')}
+            onClick={() => setIsMenuOpen(false)}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          <LanguageDrawerButton />
+          <CurrencyDrawerButton />
+          <ThemeDrawerButton />
+        </div>
+      </aside>
     </header>
   );
 }
