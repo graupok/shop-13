@@ -39,19 +39,21 @@ export function LanguageDrawerButton({ className = '' }: { className?: string })
           <ul className="p-2">
             {availableLanguages.map(lang => (
               <li key={lang.code}>
-                <button
-                  onClick={() => onSelect(lang.code)}
-                  className={`w-full text-left px-4 py-3 rounded-md flex items-center justify-between hover:bg-muted transition-colors ${lang.code === i18n.language ? 'bg-muted' : ''}`}
-                  aria-current={lang.code === i18n.language ? 'true' : undefined}
-                >
-                  <div>
-                    <div className="font-medium">{lang.nativeName}</div>
-                    <div className="text-xs text-muted-foreground">{lang.name}</div>
-                  </div>
-                  {lang.code === i18n.language && (
-                    <svg className="w-5 h-5 text-primary" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                  )}
-                </button>
+                <DrawerClose asChild>
+                  <button
+                    onClick={() => onSelect(lang.code)}
+                    className={`w-full text-left px-4 py-3 rounded-md flex items-center justify-between hover:bg-muted transition-colors ${lang.code === i18n.language ? 'bg-muted' : ''}`}
+                    aria-current={lang.code === i18n.language ? 'true' : undefined}
+                  >
+                    <div>
+                      <div className="font-medium">{lang.nativeName}</div>
+                      <div className="text-xs text-muted-foreground">{lang.name}</div>
+                    </div>
+                    {lang.code === i18n.language && (
+                      <svg className="w-5 h-5 text-primary" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                    )}
+                  </button>
+                </DrawerClose>
               </li>
             ))}
           </ul>
