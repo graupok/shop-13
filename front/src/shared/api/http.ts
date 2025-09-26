@@ -16,10 +16,19 @@ async function request(path: string, options: RequestInit = {}) {
     }
   }
   const url = `${API_BASE}${path}`;
-  const res = await fetch(url, { ...options, headers, cache: 'no-store', credentials: 'include' });
+  let res: Response;
+  try {
+    res = await fetch(url, { ...options, headers, cache: 'no-store', credentials: 'include' });
+  } catch (err: any) {
+    console.error('Network request failed:', url, err);
+    throw new Error(`Network request failed to ${url}. Ensure backend is running and NEXT_PUBLIC_API_ORIGIN is correct. Original: ${err?.message || err}`);
+  }
+
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(text || `HTTP ${res.status}`);
+    const msg = text || `HTTP ${res.status}`;
+    console.error('API error', url, res.status, msg);
+    throw new Error(msg);
   }
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) return res.json();
