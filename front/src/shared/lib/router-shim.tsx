@@ -32,18 +32,50 @@ export function Navigate({ to, replace = false }: { to: string; replace?: boolea
   return null;
 }
 
-// useLocation shim (partial) - server-safe: do not call next/navigation hooks during build
+// useLocation shim (reactive) - server-safe: do not call next/navigation hooks during build
 export function useLocation() {
   if (typeof window === 'undefined') {
     return { pathname: '', search: '', hash: '' } as const;
   }
-  const pathname = window.location.pathname;
-  const search = window.location.search || '';
-  return {
-    pathname,
-    search,
-    hash: window.location.hash || ''
-  } as const;
+
+  const getLoc = () => ({ pathname: window.location.pathname, search: window.location.search || '', hash: window.location.hash || '' });
+
+  const [loc, setLoc] = React.useState(getLoc);
+
+  React.useEffect(() => {
+    // Dispatch a custom event when history API methods are used
+    const origPush = history.pushState;
+    const origReplace = history.replaceState;
+
+    const patched = (orig: typeof origPush, name: string) => function (this: any, ...args: any[]) {
+      const result = orig.apply(this, args as any);
+      try { window.dispatchEvent(new Event(name)); } catch {}
+      try { window.dispatchEvent(new Event('navigation')); } catch {}
+      return result;
+    };
+
+    // Patch
+    (history as any).pushState = patched(origPush, 'pushstate');
+    (history as any).replaceState = patched(origReplace, 'replacestate');
+
+    const onChange = () => setLoc(getLoc());
+    window.addEventListener('popstate', onChange);
+    window.addEventListener('pushstate', onChange);
+    window.addEventListener('replacestate', onChange);
+    window.addEventListener('navigation', onChange);
+
+    return () => {
+      // Restore originals
+      (history as any).pushState = origPush;
+      (history as any).replaceState = origReplace;
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('pushstate', onChange);
+      window.removeEventListener('replacestate', onChange);
+      window.removeEventListener('navigation', onChange);
+    };
+  }, []);
+
+  return loc as const;
 }
 
 // useParams shim (server-safe)
