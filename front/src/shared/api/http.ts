@@ -1,8 +1,10 @@
 const ORIGIN = (process.env.NEXT_PUBLIC_API_ORIGIN || '').replace(/\/$/, '');
 // Prefer explicit NEXT_PUBLIC_API_ORIGIN for client-side requests (avoids depending on Next rewrites during dev)
 const CLIENT_API_ORIGIN = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_API_ORIGIN || '') : '';
+// On the browser, prefer relative /api so Next.js can proxy requests (works in remote preview).
+// Only use absolute CLIENT_API_ORIGIN when it's set to a non-localhost host (public API).
 export const API_BASE = (typeof window !== 'undefined')
-  ? (CLIENT_API_ORIGIN && CLIENT_API_ORIGIN !== 'internal' && CLIENT_API_ORIGIN !== 'self' ? `${CLIENT_API_ORIGIN}/api` : '/api')
+  ? ((CLIENT_API_ORIGIN && !CLIENT_API_ORIGIN.includes('localhost') && CLIENT_API_ORIGIN !== 'internal' && CLIENT_API_ORIGIN !== 'self') ? `${CLIENT_API_ORIGIN}/api` : '/api')
   : (ORIGIN && ORIGIN !== 'internal' && ORIGIN !== 'self' ? `${ORIGIN}/api` : '/api');
 
 async function request(path: string, options: RequestInit = {}) {
