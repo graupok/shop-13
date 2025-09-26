@@ -1,5 +1,9 @@
 const ORIGIN = (process.env.NEXT_PUBLIC_API_ORIGIN || '').replace(/\/$/, '');
-export const API_BASE = (typeof window !== 'undefined') ? '/api' : (ORIGIN && ORIGIN !== 'internal' && ORIGIN !== 'self' ? `${ORIGIN}/api` : '/api');
+// Prefer explicit NEXT_PUBLIC_API_ORIGIN for client-side requests (avoids depending on Next rewrites during dev)
+const CLIENT_API_ORIGIN = typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_API_ORIGIN || '') : '';
+export const API_BASE = (typeof window !== 'undefined')
+  ? (CLIENT_API_ORIGIN && CLIENT_API_ORIGIN !== 'internal' && CLIENT_API_ORIGIN !== 'self' ? `${CLIENT_API_ORIGIN}/api` : '/api')
+  : (ORIGIN && ORIGIN !== 'internal' && ORIGIN !== 'self' ? `${ORIGIN}/api` : '/api');
 
 async function request(path: string, options: RequestInit = {}) {
   const headers: any = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -11,7 +15,8 @@ async function request(path: string, options: RequestInit = {}) {
       headers['Authorization'] = `Bearer ${token}`;
     }
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers, cache: 'no-store', credentials: 'include' });
+  const url = `${API_BASE}${path}`;
+  const res = await fetch(url, { ...options, headers, cache: 'no-store', credentials: 'include' });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(text || `HTTP ${res.status}`);
