@@ -44,7 +44,13 @@ export function ProductForm() {
   const navigate = useNavigate();
   const { id } = useParams();
   const categories = useAppSelector(selectCategories);
-  const isEditing = !!id;
+  /**
+   * Determine editing mode.
+   * Guard against reserved route segments (e.g. '/admin/products/new') which can be
+   * misinterpreted as an id by the router shim. Treat those as non-editing.
+   */
+  const reservedIds = new Set(['new','edit','create','list','add']);
+  const isEditing = !!id && !reservedIds.has(id as string);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
