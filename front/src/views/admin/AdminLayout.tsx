@@ -25,67 +25,19 @@ import {
   Truck
 } from 'lucide-react';
 
+// Navigation definition. Badges will be computed at runtime using live counts.
 const adminNavigation = [
-  {
-    name: 'Dashboard',
-    href: '/admin',
-    icon: LayoutDashboard,
-    exact: true
-  },
-  {
-    name: 'Products',
-    href: '/admin/products',
-    icon: Package,
-    badge: '25'
-  },
-  {
-    name: 'Categories',
-    href: '/admin/categories',
-    icon: Layers,
-    badge: '12'
-  },
-  {
-    name: 'Orders',
-    href: '/admin/orders',
-    icon: ShoppingCart,
-    badge: '8'
-  },
-  {
-    name: 'Users',
-    href: '/admin/users',
-    icon: Users,
-    badge: '342'
-  },
-  {
-    name: 'Contacts',
-    href: '/admin/contacts',
-    icon: Mail
-  },
-  {
-    name: 'Shipping',
-    href: '/admin/shipping',
-    icon: Truck
-  },
-  {
-    name: 'Coupons',
-    href: '/admin/coupons',
-    icon: Mail
-  },
-  {
-    name: 'Bulk Update',
-    href: '/admin/bulk-update',
-    icon: Layers
-  },
-  {
-    name: 'Analytics',
-    href: '/admin/analytics',
-    icon: BarChart3
-  },
-  {
-    name: 'Settings',
-    href: '/admin/settings',
-    icon: Settings
-  }
+  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+  { name: 'Products', href: '/admin/products', icon: Package },
+  { name: 'Categories', href: '/admin/categories', icon: Layers },
+  { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+  { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'Contacts', href: '/admin/contacts', icon: Mail },
+  { name: 'Shipping', href: '/admin/shipping', icon: Truck },
+  { name: 'Coupons', href: '/admin/coupons', icon: Mail },
+  { name: 'Bulk Update', href: '/admin/bulk-update', icon: Layers },
+  { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
+  { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 export function AdminLayout() {
