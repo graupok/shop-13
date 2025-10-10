@@ -23,6 +23,8 @@ import { PaymentsModule } from './payments/payments.module.js';
     FilesModule,
     // Payments module for Stripe integration
     PaymentsModule,
+    // Users module: exposes users list for admin UI
+    (await import('./users/users.module.js')).UsersModule,
   ],
 })
 export class AppModule {}
