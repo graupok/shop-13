@@ -49,6 +49,9 @@ export function AdminDashboard() {
     recentActivity: []
   });
 
+  // Top selling products fetched from server
+  const [topProducts, setTopProducts] = useState<Array<{ productId: string; title: string; image?: string; unitsSold: number; revenue: number }>>([]);
+
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
