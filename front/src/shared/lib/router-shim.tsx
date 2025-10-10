@@ -85,12 +85,17 @@ export function useParams<T extends Record<string, string>>() {
   // Attempt to map common param patterns, e.g. /product/:id or /products/:id
   const params: Record<string,string> = {};
   const idx = parts.findIndex(p => p === 'product' || p === 'products' || p === 'product-detail');
+  const reserved = new Set(['new', 'edit', 'create', 'list', 'add']);
   if (idx !== -1 && parts.length > idx + 1) {
-    params['id'] = parts[idx + 1];
+    const candidate = parts[idx + 1];
+    // If candidate is a reserved word (e.g., 'new'), do not treat it as an id.
+    if (candidate && !reserved.has(candidate)) {
+      params['id'] = candidate;
+    }
   } else if (parts.length > 0) {
-    // fallback: last segment as id if looks like an id (contains '-' or alphanumeric)
+    // fallback: last segment as id if it doesn't look like a reserved word
     const last = parts[parts.length - 1];
-    if (last && last.length > 0) params['id'] = last;
+    if (last && last.length > 0 && !reserved.has(last)) params['id'] = last;
   }
   return params as T;
 }
