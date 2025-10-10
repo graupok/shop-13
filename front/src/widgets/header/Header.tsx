@@ -108,14 +108,35 @@ export function Header() {
               )}
             </Link>
 
-            {/* Account: mirrors BottomNav behavior */}
-            <Link
-              to={mounted && isAuthenticated ? '/profile' : '/login'}
-              className="relative p-2 hover:bg-surface-alt rounded-md transition-theme"
-              aria-label={t('navigation.account')}
-            >
-              <User className="w-6 h-6" aria-hidden="true" />
-            </Link>
+            {/* Account: show popover with profile/admin/logout options on desktop */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="relative p-2 hover:bg-surface-alt rounded-md transition-theme"
+                  aria-label={t('navigation.account')}
+                >
+                  <User className="w-6 h-6" aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" align="end">
+                <div className="flex flex-col">
+                  <Link to={mounted && isAuthenticated ? '/profile' : '/login'} className="px-3 py-2 text-sm hover:bg-surface rounded">{mounted && isAuthenticated ? t('navigation.profile','Profile') : t('navigation.login','Login')}</Link>
+                  {mounted && isAuthenticated && user && isAdminRole(user.role) && (
+                    <Link to="/admin" className="px-3 py-2 text-sm hover:bg-surface rounded">{t('admin.layout.title','Admin Panel')}</Link>
+                  )}
+                  {mounted && isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={() => { dispatch(logout()); navigate('/'); }}
+                      className="px-3 py-2 text-sm hover:bg-surface rounded text-left"
+                    >
+                      {t('navigation.logout','Logout')}
+                    </button>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Mobile: burger beside search opens settings slide-over */}
