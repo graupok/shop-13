@@ -163,18 +163,27 @@ export function AdminOrders() {
     );
   };
 
+  /**
+   * Render a badge representing Stripe payment status.
+   * Accepts typical Stripe-like statuses ("paid", "pending", "unpaid", "failed", "refunded").
+   */
   const getPaymentBadge = (paymentStatus: Order['paymentStatus']) => {
-    switch (paymentStatus) {
+    const key = (paymentStatus || '').toString().toLowerCase();
+    switch (key) {
       case 'paid':
+      case 'succeeded':
         return <Badge variant="default" className="bg-green-600">Paid</Badge>;
       case 'pending':
+      case 'requires_payment_method':
+      case 'requires_action':
         return <Badge variant="secondary">Pending</Badge>;
+      case 'unpaid':
       case 'failed':
         return <Badge variant="destructive">Failed</Badge>;
       case 'refunded':
         return <Badge variant="outline">Refunded</Badge>;
       default:
-        return <Badge variant="outline">Unknown</Badge>;
+        return <Badge variant="outline">{paymentStatus || 'Unknown'}</Badge>;
     }
   };
 
