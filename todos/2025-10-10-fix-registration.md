@@ -16,7 +16,7 @@ Files to inspect/change:
 
 Subtasks:
 1. Add this todo file (DONE).
-2. Run a quick backend registration test (simulate user creation via curl) and verify response includes token and user. (IN PROGRESS)
+2. Run a quick backend registration test (simulate user creation via curl) and verify response includes token and user. (DONE)
 3. If backend returns expected result, test frontend registration flow manually in preview: fill form, submit, verify redirect and localStorage keys. (PENDING)
 4. If issues found (duplicate handling, server error messages), update backend or frontend accordingly and document changes here. (PENDING)
 5. Add unit tests or integration smoke-test (optional).
