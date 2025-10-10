@@ -20,21 +20,21 @@ Files to change:
 Subtasks:
 1. Modify router-shim useParams to ignore reserved words. (DONE)
    - Commit: update shim to skip 'new','edit','create','list','add'.
-2. Update ProductForm to defensively treat only real ids as editing. (IN PROGRESS)
-   - Add check: isEditing && id !== 'new'
-   - If id equals a reserved word, do not fetch product.
-3. Add unit-style comment blocks to modified files explaining reasoning. (IN PROGRESS)
-4. Run dev server and manually verify navigation:
-   - Click Add Product -> shows Add Product header and empty fields.
-   - Click Edit on an existing product -> loads product and shows Edit Product.
-5. Commit changes and mark todo as completed.
+2. Update ProductForm to defensively treat only real ids as editing. (DONE)
+   - isEditing now guards against reserved ids; avoids fetching when id is 'new'.
+3. Add unit-style comment blocks to modified files explaining reasoning. (DONE)
+4. Run dev server and manually verify navigation: (PENDING VALIDATION)
+   - Click Add Product -> should show Add Product header and empty fields.
+   - Click Edit on an existing product -> should load product and show Edit Product.
+5. Commit changes and mark todo as completed. (PENDING)
 
 Progress log (timestamps + notes):
 - 2025-10-10T04:05Z - Created todo and started diagnosis. Found router-shim useParams treats 'new' as id.
 - 2025-10-10T04:09Z - Updated router-shim to ignore reserved segments. (see commit)
+- 2025-10-10T04:12Z - Updated ProductForm to guard against reserved ids and added docstrings.
 
 Next actions:
-- Update ProductForm to ensure it does not treat 'new' as an id (make isEditing more strict), then verify behavior in browser and mark steps 2-5 done.
+- Validate behavior in browser. If successful, mark todo as completed and run quick smoke tests for admin flows.
 
 Owner: assistant
 
