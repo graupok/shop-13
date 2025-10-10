@@ -68,9 +68,12 @@ export function AdminLayout() {
       try {
         // Fetch products total using ProductsAPI
         try {
-          const { default: ProductsAPI } = await import('../../shared/api/products');
-          const prodRes = await (ProductsAPI as any).getProducts({ limit: 1, page: 1 });
-          if (mounted && prodRes && typeof prodRes.total === 'number') setProductCount(prodRes.total);
+          const mod = await import('../../shared/api/products');
+          const ProductsAPI = (mod as any).ProductsAPI || (mod as any).default;
+          if (ProductsAPI && typeof ProductsAPI.getProducts === 'function') {
+            const prodRes = await ProductsAPI.getProducts({ limit: 1, page: 1 });
+            if (mounted && prodRes && typeof prodRes.total === 'number') setProductCount(prodRes.total);
+          }
         } catch (e) { /* ignore */ }
 
         // Fetch categories
