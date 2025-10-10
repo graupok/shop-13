@@ -77,6 +77,9 @@ export function useLocation() {
 }
 
 // useParams shim (server-safe)
+// This shim attempts to extract a single 'id' param from common URL patterns.
+// It must avoid treating reserved route segments (like 'new' or 'edit') as ids,
+// because Next file-based routes coexist with react-router-style route usage in the codebase.
 export function useParams<T extends Record<string, string>>() {
   if (typeof window === 'undefined') {
     return {} as T;
@@ -85,6 +88,7 @@ export function useParams<T extends Record<string, string>>() {
   // Attempt to map common param patterns, e.g. /product/:id or /products/:id
   const params: Record<string,string> = {};
   const idx = parts.findIndex(p => p === 'product' || p === 'products' || p === 'product-detail');
+  // Reserved path segments that should not be treated as resource identifiers
   const reserved = new Set(['new', 'edit', 'create', 'list', 'add']);
   if (idx !== -1 && parts.length > idx + 1) {
     const candidate = parts[idx + 1];
