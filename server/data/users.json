@@ -30,5 +30,26 @@
     "dateCreated": "2025-09-21T14:13:37.800Z",
     "dateModified": "2025-10-10T05:53:08.622Z",
     "lastLogin": "2025-10-10T05:53:08.621Z"
+  },
+  {
+    "email": "test.user+20251010@example.com",
+    "passwordHash": "$2a$10$QNbEyCwbrh5qM5XldNiNX.eZDLBm0QxD/aD0lYfhz43cEX3pcvUou",
+    "firstName": "Test",
+    "lastName": "User",
+    "role": "user",
+    "preferences": {
+      "language": "en",
+      "currency": "USD",
+      "theme": "default",
+      "emailNotifications": true,
+      "smsNotifications": false,
+      "marketingEmails": false
+    },
+    "addresses": [],
+    "isEmailVerified": false,
+    "isPhoneVerified": false,
+    "id": "fc334a88-e19f-4972-9b65-f8a0855fa771",
+    "dateCreated": "2025-10-10T06:06:54.086Z",
+    "dateModified": "2025-10-10T06:06:54.086Z"
   }
 ]
