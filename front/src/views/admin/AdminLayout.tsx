@@ -56,6 +56,57 @@ export function AdminLayout() {
 
   const unreadNotifications = notifications.filter(n => n.unread).length;
 
+  // Live admin counters
+  const [productCount, setProductCount] = useState<number | null>(null);
+  const [categoryCount, setCategoryCount] = useState<number | null>(null);
+  const [orderCount, setOrderCount] = useState<number | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadCounts = async () => {
+      try {
+        // Fetch products total using ProductsAPI
+        try {
+          const { default: ProductsAPI } = await import('../../shared/api/products');
+          const prodRes = await (ProductsAPI as any).getProducts({ limit: 1, page: 1 });
+          if (mounted && prodRes && typeof prodRes.total === 'number') setProductCount(prodRes.total);
+        } catch (e) { /* ignore */ }
+
+        // Fetch categories
+        try {
+          const { CategoriesAPI } = await import('../../shared/api/categories');
+          const cats = await CategoriesAPI.getCategories({ isActive: true });
+          if (mounted) setCategoryCount(Array.isArray(cats) ? cats.length : null);
+        } catch (e) { /* ignore */ }
+
+        // Fetch orders list and count
+        try {
+          const res = await fetch('/api/orders');
+          if (res.ok) {
+            const data = await res.json();
+            if (mounted) setOrderCount(Array.isArray(data) ? data.length : (data?.length || null));
+          }
+        } catch (e) { /* ignore */ }
+
+        // Fetch users list (if server exposes /api/users)
+        try {
+          const res = await fetch('/api/users');
+          if (res.ok) {
+            const data = await res.json();
+            if (mounted) setUserCount(Array.isArray(data) ? data.length : (data?.length || null));
+          }
+        } catch (e) {
+          // If /api/users isn't available, leave userCount as null
+        }
+      } finally {
+
+      }
+    };
+    loadCounts();
+    return () => { mounted = false; };
+  }, []);
+
   const isActiveRoute = (href: string, exact = false) => {
     if (exact) {
       return location.pathname === href;
@@ -96,7 +147,14 @@ export function AdminLayout() {
           .map((item) => {
           const Icon = item.icon;
           const isActive = isActiveRoute(item.href, item.exact);
-          
+
+          // Compute dynamic badge values where available
+          let computedBadge: string | undefined;
+          if (item.name === 'Products' && productCount !== null) computedBadge = String(productCount);
+          if (item.name === 'Categories' && categoryCount !== null) computedBadge = String(categoryCount);
+          if (item.name === 'Orders' && orderCount !== null) computedBadge = String(orderCount);
+          if (item.name === 'Users' && userCount !== null) computedBadge = String(userCount);
+
           return (
             <Link
               key={item.name}
@@ -110,12 +168,12 @@ export function AdminLayout() {
             >
               <Icon className="h-5 w-5 mr-3" />
               {t(`admin.nav.${item.name.toLowerCase()}`, item.name)}
-              {item.badge && (
-                <Badge 
-                  variant={isActive ? "secondary" : "outline"} 
+              {(computedBadge || item.badge) && (
+                <Badge
+                  variant={isActive ? "secondary" : "outline"}
                   className="ml-auto text-xs"
                 >
-                  {item.badge}
+                  {computedBadge || item.badge}
                 </Badge>
               )}
             </Link>
