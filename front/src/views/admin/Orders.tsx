@@ -417,7 +417,12 @@ export function AdminOrders() {
                     {getStatusBadge(order.status)}
                   </td>
                   <td className="px-6 py-4">
-                    {getPaymentBadge(order.paymentStatus)}
+                    <div className="flex flex-col">
+                      <div>{getPaymentBadge(order.paymentStatus)}</div>
+                      {order.paymentIntent && (
+                        <div className="text-xs text-muted-foreground mt-1">Intent: {order.paymentIntent}</div>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-sm font-medium text-foreground">
                     ${order.total.toFixed(2)}
