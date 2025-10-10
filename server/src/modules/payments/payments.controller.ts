@@ -66,18 +66,43 @@ export class PaymentsController {
       throw new BadRequestException('Unable to create checkout session. Please contact support.');
     }
 
-    // Save a pending order
+    // Save or update a pending order. totalAmount is in cents; store total in dollars for UI convenience.
+    const totalDollars = Math.round(totalAmount) / 100;
     try {
-      await this.db.insert('orders', {
-        sessionId: session.id,
-        status: 'pending',
-        items,
-        total: totalAmount,
-        dateCreated: new Date().toISOString(),
-      } as any);
+      if (metadata && metadata.orderId) {
+        // If an orderId is provided, associate the session with the existing order.
+        try {
+          await this.db.update('orders', metadata.orderId, {
+            sessionId: session.id,
+            status: 'pending',
+            items,
+            total: totalDollars,
+            dateModified: new Date().toISOString(),
+          } as any);
+        } catch (e) {
+          this.logger.error('Failed to update existing order with session', (e as any).message || e);
+          // Fallback: insert a new order if update fails
+          await this.db.insert('orders', {
+            sessionId: session.id,
+            status: 'pending',
+            items,
+            total: totalDollars,
+            dateCreated: new Date().toISOString(),
+          } as any);
+        }
+      } else {
+        // No orderId: insert a new pending order
+        await this.db.insert('orders', {
+          sessionId: session.id,
+          status: 'pending',
+          items,
+          total: totalDollars,
+          dateCreated: new Date().toISOString(),
+        } as any);
+      }
     } catch (e) {
-      // ignore persistence errors for now
-      this.logger.error('Failed to persist pending order', e as any);
+      // Log persistence errors but do not fail the checkout creation
+      this.logger.error('Failed to persist pending order', (e as any).message || e);
     }
 
     return { id: session.id, url: session.url };
