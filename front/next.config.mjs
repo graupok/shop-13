@@ -16,7 +16,9 @@ const nextConfig = {
   },
   async rewrites() {
     const target = process.env.NEXT_PUBLIC_API_ORIGIN;
-    if (!target || target === 'internal' || target === 'self') {
+    // Avoid creating proxy rewrites to localhost when running in remote preview environments.
+    // If the origin is not set or explicitly marked as internal/self, or points to localhost, skip rewrites.
+    if (!target || target === 'internal' || target === 'self' || target.includes('localhost')) {
       return [];
     }
     return [

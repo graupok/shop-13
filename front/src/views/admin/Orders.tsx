@@ -86,7 +86,9 @@ export function AdminOrders() {
           customerName: o.customerName || (o.user && o.user.name) || 'Guest',
           customerEmail: o.customerEmail || (o.user && o.user.email) || '',
           status: (o.status as any) || 'pending',
+          // Prefer Stripe payment status when present, otherwise fall back to order status
           paymentStatus: (o.payment && o.payment.payment_status) ? (o.payment.payment_status as any) : ((o.status === 'paid') ? 'paid' : 'pending'),
+          paymentIntent: o.payment && o.payment.payment_intent ? (o.payment.payment_intent as string) : undefined,
           items: o.items || [],
           subtotal: o.subtotal || o.total || 0,
           tax: o.tax || 0,
@@ -161,18 +163,27 @@ export function AdminOrders() {
     );
   };
 
+  /**
+   * Render a badge representing Stripe payment status.
+   * Accepts typical Stripe-like statuses ("paid", "pending", "unpaid", "failed", "refunded").
+   */
   const getPaymentBadge = (paymentStatus: Order['paymentStatus']) => {
-    switch (paymentStatus) {
+    const key = (paymentStatus || '').toString().toLowerCase();
+    switch (key) {
       case 'paid':
+      case 'succeeded':
         return <Badge variant="default" className="bg-green-600">Paid</Badge>;
       case 'pending':
+      case 'requires_payment_method':
+      case 'requires_action':
         return <Badge variant="secondary">Pending</Badge>;
+      case 'unpaid':
       case 'failed':
         return <Badge variant="destructive">Failed</Badge>;
       case 'refunded':
         return <Badge variant="outline">Refunded</Badge>;
       default:
-        return <Badge variant="outline">Unknown</Badge>;
+        return <Badge variant="outline">{paymentStatus || 'Unknown'}</Badge>;
     }
   };
 
@@ -406,7 +417,12 @@ export function AdminOrders() {
                     {getStatusBadge(order.status)}
                   </td>
                   <td className="px-6 py-4">
-                    {getPaymentBadge(order.paymentStatus)}
+                    <div className="flex flex-col">
+                      <div>{getPaymentBadge(order.paymentStatus)}</div>
+                      {order.paymentIntent && (
+                        <div className="text-xs text-muted-foreground mt-1">Intent: {order.paymentIntent}</div>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-sm font-medium text-foreground">
                     ${order.total.toFixed(2)}

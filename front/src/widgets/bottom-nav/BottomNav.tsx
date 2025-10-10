@@ -28,7 +28,12 @@ export function BottomNav() {
     { href: mounted && isAuth ? '/profile' : '/login', label: 'Account', icon: User },
   ] as const;
 
-  const isActive = (href: string) => (mounted ? (location.pathname || '').startsWith(href) : false);
+  const isActive = (href: string) => {
+    if (!mounted) return false;
+    const pathname = location.pathname || '';
+    if (href === '/') return pathname === '/';
+    return pathname === href || pathname.startsWith(href + '/');
+  };
 
   return (
     <nav

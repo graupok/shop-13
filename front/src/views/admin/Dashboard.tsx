@@ -49,6 +49,9 @@ export function AdminDashboard() {
     recentActivity: []
   });
 
+  // Top selling products fetched from server
+  const [topProducts, setTopProducts] = useState<Array<{ productId: string; title: string; image?: string; unitsSold: number; revenue: number }>>([]);
+
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
@@ -59,33 +62,84 @@ export function AdminDashboard() {
           await dispatch(fetchCategories()).unwrap();
         }
 
-        // Simulate loading other data
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Fetch live orders and users from the backend and compute totals
+        let orders: any[] = [];
+        let users: any[] = [];
+        try {
+          const ordersRes = await fetch('/api/orders');
+          if (ordersRes.ok) orders = await ordersRes.json();
+        } catch (e) { /* ignore */ }
 
-        // Build recent activity from audit logs
-        const { AuditAPI } = await import('../../shared/api/audit');
-        const logs = AuditAPI.list({ limit: 10 });
-        const toAgo = (ts: string) => {
-          const diff = Date.now() - new Date(ts).getTime();
-          const m = Math.floor(diff / 60000); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
-          const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
-          const d = Math.floor(h / 24); return `${d} d ago`;
-        };
-        const recentActivity = logs.map(l => ({
-          id: l.id,
-          type: (l.entity === 'product' ? 'product' : l.entity === 'category' ? 'product' : l.entity === 'settings' ? 'user' : 'order') as 'order'|'product'|'user',
-          message: `${l.userEmail || 'System'} ${l.action} ${l.entity}${l.entityId ? ` (${l.entityId})` : ''}`,
-          timestamp: toAgo(l.timestamp)
-        }));
+        try {
+          const usersRes = await fetch('/api/users');
+          if (usersRes.ok) users = await usersRes.json();
+        } catch (e) { /* ignore */ }
+
+        // Compute totals
+        const totalOrders = Array.isArray(orders) ? orders.length : 0;
+        const totalUsers = Array.isArray(users) ? users.length : 0;
+        const totalRevenue = Array.isArray(orders) ? orders.reduce((sum, o: any) => sum + (Number(o.total) || 0), 0) : 0;
+
+        // Prefer server-provided recent activity when available
+        let recentActivity: any[] = [];
+        try {
+          const raRes = await fetch('/api/orders/recent?limit=10');
+          if (raRes.ok) {
+            const ra = await raRes.json();
+            // ra is expected to be array of { id, type, message, timestamp }
+            recentActivity = Array.isArray(ra) ? ra : [];
+          }
+        } catch (e) {
+          // fallback to audit logs or synthesized items
+        }
+
+        if (recentActivity.length === 0) {
+          // Fallback: use client-side audit logs or synthesize from orders/users
+          const { AuditAPI } = await import('../../shared/api/audit');
+          const logs = AuditAPI.list({ limit: 10 });
+          const toAgo = (ts: string) => {
+            const diff = Date.now() - new Date(ts).getTime();
+            const m = Math.floor(diff / 60000); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
+            const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
+            const d = Math.floor(h / 24); return `${d} d ago`;
+          };
+
+          recentActivity = logs.map(l => ({
+            id: l.id,
+            type: (l.entity === 'product' ? 'product' : l.entity === 'category' ? 'product' : l.entity === 'settings' ? 'user' : 'order') as 'order'|'product'|'user',
+            message: `${l.userEmail || 'System'} ${l.action} ${l.entity}${l.entityId ? ` (${l.entityId})` : ''}`,
+            timestamp: toAgo(l.timestamp)
+          }));
+
+          if (recentActivity.length === 0) {
+            if (Array.isArray(orders)) {
+              recentActivity.push(...orders.slice(0, 5).map(o => ({ id: o.id, type: 'order' as const, message: `Order ${o.id} (${o.status || 'pending'})`, timestamp: o.dateCreated || o.createdAt || new Date().toISOString() })));
+            }
+            if (recentActivity.length < 10 && Array.isArray(users)) {
+              recentActivity.push(...users.slice(0, 5).map(u => ({ id: u.id || u.email, type: 'user' as const, message: `User ${u.email} registered`, timestamp: u.dateCreated || new Date().toISOString() })));
+            }
+          }
+        }
 
         setStats({
           totalProducts: products.length || 0,
           totalCategories: categories.length || 0,
-          totalOrders: 0,
-          totalUsers: 0,
-          totalRevenue: 0,
+          totalOrders,
+          totalUsers,
+          totalRevenue,
           recentActivity,
         });
+
+        // Load top products from server
+        try {
+          const tpRes = await fetch(`/api/orders/top-products?limit=5`);
+          if (tpRes.ok) {
+            const tp = await tpRes.json();
+            setTopProducts(Array.isArray(tp) ? tp : []);
+          }
+        } catch (e) {
+          // ignore
+        }
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
       } finally {
@@ -347,28 +401,22 @@ export function AdminDashboard() {
           </h2>
 
           <div className="space-y-4">
-            {[
-              { name: 'Wireless Headphones Pro', sales: 156, revenue: 46740, image: 'https://picsum.photos/40/40?random=1' },
-              { name: 'Gaming Laptop RTX', sales: 89, revenue: 142391, image: 'https://picsum.photos/40/40?random=2' },
-              { name: 'Smartphone Ultra 256GB', sales: 67, revenue: 60299, image: 'https://picsum.photos/40/40?random=3' },
-              { name: 'Eco-Friendly Yoga Mat', sales: 234, revenue: 14034, image: 'https://picsum.photos/40/40?random=4' },
-              { name: 'Cotton T-Shirt Pack', sales: 445, revenue: 22245, image: 'https://picsum.photos/40/40?random=5' }
-            ].map((product, index) => (
-              <div key={index} className="flex items-center justify-between">
+            {topProducts.map((product, index) => (
+              <div key={product.productId || index} className="flex items-center justify-between">
                 <div className="flex items-center">
                   <img
-                    src={product.image}
-                    alt={product.name}
+                    src={product.image || '/placeholder.svg'}
+                    alt={product.title}
                     className="w-10 h-10 rounded-lg object-cover"
                   />
                   <div className="ml-3">
-                    <p className="text-sm font-medium text-foreground">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">{product.sales} sold</p>
+                    <p className="text-sm font-medium text-foreground">{product.title}</p>
+                    <p className="text-xs text-muted-foreground">{product.unitsSold} sold</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-foreground">
-                    ${product.revenue.toLocaleString()}
+                    ${Number(product.revenue || 0).toLocaleString()}
                   </p>
                 </div>
               </div>

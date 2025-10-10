@@ -55,84 +55,29 @@ export function AdminUsers() {
     const loadUsers = async () => {
       try {
         setLoading(true);
-        
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Mock user data
-        const mockUsers: User[] = [
-          {
-            id: '1',
-            email: 'john.doe@example.com',
-            firstName: 'John',
-            lastName: 'Doe',
-            phone: '+1 234 567 8900',
-            role: 'customer',
-            status: 'active',
-            emailVerified: true,
-            lastLogin: '2024-01-15T10:30:00Z',
-            createdAt: '2024-01-01T08:00:00Z',
-            ordersCount: 5,
-            totalSpent: 299.99
-          },
-          {
-            id: '2',
-            email: 'jane.smith@example.com',
-            firstName: 'Jane',
-            lastName: 'Smith',
-            phone: '+1 234 567 8901',
-            role: 'customer',
-            status: 'active',
-            emailVerified: true,
-            lastLogin: '2024-01-14T15:45:00Z',
-            createdAt: '2024-01-02T09:15:00Z',
-            ordersCount: 12,
-            totalSpent: 1299.50
-          },
-          {
-            id: '3',
-            email: 'admin@example.com',
-            firstName: 'Admin',
-            lastName: 'User',
-            role: 'admin',
-            status: 'active',
-            emailVerified: true,
-            lastLogin: '2024-01-16T08:00:00Z',
-            createdAt: '2023-12-01T10:00:00Z',
-            ordersCount: 0,
-            totalSpent: 0
-          },
-          {
-            id: '4',
-            email: 'mike.wilson@example.com',
-            firstName: 'Mike',
-            lastName: 'Wilson',
-            role: 'customer',
-            status: 'inactive',
-            emailVerified: false,
-            createdAt: '2024-01-10T14:20:00Z',
-            ordersCount: 0,
-            totalSpent: 0
-          },
-          {
-            id: '5',
-            email: 'sarah.johnson@example.com',
-            firstName: 'Sarah',
-            lastName: 'Johnson',
-            phone: '+1 234 567 8902',
-            role: 'moderator',
-            status: 'active',
-            emailVerified: true,
-            lastLogin: '2024-01-15T12:00:00Z',
-            createdAt: '2024-01-05T11:30:00Z',
-            ordersCount: 3,
-            totalSpent: 599.99
-          }
-        ];
-        
-        setUsers(mockUsers);
+        // Use shared http client so Authorization header (token) is included automatically
+        const { http } = await import('../../shared/api/http');
+        const data = await (http as any).get('/users');
+        // Map server user objects to UI shape expected by this component
+        const mapped: User[] = (data || []).map((u: any) => ({
+          id: u.id,
+          email: u.email,
+          firstName: u.firstName || u.first_name || '',
+          lastName: u.lastName || u.last_name || '',
+          phone: u.phone || '',
+          role: (u.role === 'admin' ? 'admin' : (u.role === 'moderator' ? 'moderator' : 'customer')) as any,
+          status: u.status || 'active',
+          emailVerified: !!u.isEmailVerified,
+          lastLogin: u.lastLogin || u.dateModified || u.dateCreated || new Date().toISOString(),
+          createdAt: u.dateCreated || new Date().toISOString(),
+          ordersCount: u.ordersCount || 0,
+          totalSpent: u.total || u.totalSpent || 0,
+        }));
+
+        setUsers(mapped);
       } catch (error) {
         console.error('Failed to load users:', error);
+        NotificationService.registerError && NotificationService.registerError('Failed to load users');
       } finally {
         setLoading(false);
       }

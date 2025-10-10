@@ -25,67 +25,19 @@ import {
   Truck
 } from 'lucide-react';
 
+// Navigation definition. Badges will be computed at runtime using live counts.
 const adminNavigation = [
-  {
-    name: 'Dashboard',
-    href: '/admin',
-    icon: LayoutDashboard,
-    exact: true
-  },
-  {
-    name: 'Products',
-    href: '/admin/products',
-    icon: Package,
-    badge: '25'
-  },
-  {
-    name: 'Categories',
-    href: '/admin/categories',
-    icon: Layers,
-    badge: '12'
-  },
-  {
-    name: 'Orders',
-    href: '/admin/orders',
-    icon: ShoppingCart,
-    badge: '8'
-  },
-  {
-    name: 'Users',
-    href: '/admin/users',
-    icon: Users,
-    badge: '342'
-  },
-  {
-    name: 'Contacts',
-    href: '/admin/contacts',
-    icon: Mail
-  },
-  {
-    name: 'Shipping',
-    href: '/admin/shipping',
-    icon: Truck
-  },
-  {
-    name: 'Coupons',
-    href: '/admin/coupons',
-    icon: Mail
-  },
-  {
-    name: 'Bulk Update',
-    href: '/admin/bulk-update',
-    icon: Layers
-  },
-  {
-    name: 'Analytics',
-    href: '/admin/analytics',
-    icon: BarChart3
-  },
-  {
-    name: 'Settings',
-    href: '/admin/settings',
-    icon: Settings
-  }
+  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+  { name: 'Products', href: '/admin/products', icon: Package },
+  { name: 'Categories', href: '/admin/categories', icon: Layers },
+  { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+  { name: 'Users', href: '/admin/users', icon: Users },
+  { name: 'Contacts', href: '/admin/contacts', icon: Mail },
+  { name: 'Shipping', href: '/admin/shipping', icon: Truck },
+  { name: 'Coupons', href: '/admin/coupons', icon: Mail },
+  { name: 'Bulk Update', href: '/admin/bulk-update', icon: Layers },
+  { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
+  { name: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 export function AdminLayout() {
@@ -103,6 +55,60 @@ export function AdminLayout() {
   ]);
 
   const unreadNotifications = notifications.filter(n => n.unread).length;
+
+  // Live admin counters
+  const [productCount, setProductCount] = useState<number | null>(null);
+  const [categoryCount, setCategoryCount] = useState<number | null>(null);
+  const [orderCount, setOrderCount] = useState<number | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadCounts = async () => {
+      try {
+        // Fetch products total using ProductsAPI
+        try {
+          const mod = await import('../../shared/api/products');
+          const ProductsAPI = (mod as any).ProductsAPI || (mod as any).default;
+          if (ProductsAPI && typeof ProductsAPI.getProducts === 'function') {
+            const prodRes = await ProductsAPI.getProducts({ limit: 1, page: 1 });
+            if (mounted && prodRes && typeof prodRes.total === 'number') setProductCount(prodRes.total);
+          }
+        } catch (e) { /* ignore */ }
+
+        // Fetch categories
+        try {
+          const { CategoriesAPI } = await import('../../shared/api/categories');
+          const cats = await CategoriesAPI.getCategories({ isActive: true });
+          if (mounted) setCategoryCount(Array.isArray(cats) ? cats.length : null);
+        } catch (e) { /* ignore */ }
+
+        // Fetch orders list and count
+        try {
+          const res = await fetch('/api/orders');
+          if (res.ok) {
+            const data = await res.json();
+            if (mounted) setOrderCount(Array.isArray(data) ? data.length : (data?.length || null));
+          }
+        } catch (e) { /* ignore */ }
+
+        // Fetch users list (if server exposes /api/users)
+        try {
+          const res = await fetch('/api/users');
+          if (res.ok) {
+            const data = await res.json();
+            if (mounted) setUserCount(Array.isArray(data) ? data.length : (data?.length || null));
+          }
+        } catch (e) {
+          // If /api/users isn't available, leave userCount as null
+        }
+      } finally {
+
+      }
+    };
+    loadCounts();
+    return () => { mounted = false; };
+  }, []);
 
   const isActiveRoute = (href: string, exact = false) => {
     if (exact) {
@@ -144,7 +150,14 @@ export function AdminLayout() {
           .map((item) => {
           const Icon = item.icon;
           const isActive = isActiveRoute(item.href, item.exact);
-          
+
+          // Compute dynamic badge values where available
+          let computedBadge: string | undefined;
+          if (item.name === 'Products' && productCount !== null) computedBadge = String(productCount);
+          if (item.name === 'Categories' && categoryCount !== null) computedBadge = String(categoryCount);
+          if (item.name === 'Orders' && orderCount !== null) computedBadge = String(orderCount);
+          if (item.name === 'Users' && userCount !== null) computedBadge = String(userCount);
+
           return (
             <Link
               key={item.name}
@@ -158,12 +171,12 @@ export function AdminLayout() {
             >
               <Icon className="h-5 w-5 mr-3" />
               {t(`admin.nav.${item.name.toLowerCase()}`, item.name)}
-              {item.badge && (
-                <Badge 
-                  variant={isActive ? "secondary" : "outline"} 
+              {(computedBadge || item.badge) && (
+                <Badge
+                  variant={isActive ? "secondary" : "outline"}
                   className="ml-auto text-xs"
                 >
-                  {item.badge}
+                  {computedBadge || item.badge}
                 </Badge>
               )}
             </Link>

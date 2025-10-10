@@ -19,6 +19,18 @@ export class OrdersController {
     return order;
   }
 
+  @Get('top-products')
+  async topProducts(@Query('limit') limit = '5') {
+    const l = Number(limit) || 5;
+    return this.svc.topProducts(l);
+  }
+
+  @Get('recent')
+  async recent(@Query('limit') limit = '10') {
+    const l = Number(limit) || 10;
+    return this.svc.recentActivity(l);
+  }
+
   @Get(':id')
   async getById(@Param('id') id: string) {
     const order = await this.svc.findById(id);

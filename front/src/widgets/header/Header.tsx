@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Logo } from '../../components/logo/Logo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAppSelector } from '../../core/hooks';
+import { Popover, PopoverTrigger, PopoverContent } from '../../components/ui/popover';
+import { useAppSelector, useAppDispatch } from '../../core/hooks';
+import { selectUser, logout } from '../../features/auth/authSlice';
+import { isAdminRole } from '../../shared/lib/permissions';
 import { selectCartItemCount } from '../../features/cart/cartSlice';
 import { selectFavouritesCount } from '../../features/favourites/favouritesSlice';
 import { selectIsAuthenticated } from '../../features/auth/authSlice';
@@ -11,10 +14,16 @@ import { LanguageSwitcherDropdown } from '../../features/lang-switcher/LanguageS
 import { ThemeSwitcher } from '../../features/theme-switcher/ThemeSwitcher';
 import { CurrencySwitcher } from '../../features/currency/CurrencySwitcher';
 import { Heart, ShoppingCart, User } from 'lucide-react';
+import { LanguageDrawerButton } from '../../features/lang-switcher/LanguageDrawer';
+import { CurrencyDrawerButton } from '../../features/currency/CurrencyDrawer';
+import { ThemeDrawerButton } from '../../features/theme-switcher/ThemeDrawer';
 
 export function Header() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
 
   const cartItemCount = useAppSelector(selectCartItemCount);
   const favouritesCount = useAppSelector(selectFavouritesCount);
@@ -24,6 +33,17 @@ export function Header() {
   useEffect(() => setMounted(true), []);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false); // mobile menu (slide-over)
+
+  // Lock background scroll when the mobile menu is open
+  useEffect(() => {
+    const classes = ['overflow-hidden', 'touch-none'];
+    if (isMenuOpen) {
+      document.body.classList.add(...classes);
+    } else {
+      document.body.classList.remove(...classes);
+    }
+    return () => document.body.classList.remove(...classes);
+  }, [isMenuOpen]);
 
   const handleSearch = (query: string) => {
     if (query.trim()) {
@@ -94,14 +114,35 @@ export function Header() {
               )}
             </Link>
 
-            {/* Account: mirrors BottomNav behavior */}
-            <Link
-              to={mounted && isAuthenticated ? '/profile' : '/login'}
-              className="relative p-2 hover:bg-surface-alt rounded-md transition-theme"
-              aria-label={t('navigation.account')}
-            >
-              <User className="w-6 h-6" aria-hidden="true" />
-            </Link>
+            {/* Account: show popover with profile/admin/logout options on desktop */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="relative p-2 hover:bg-surface-alt rounded-md transition-theme"
+                  aria-label={t('navigation.account')}
+                >
+                  <User className="w-6 h-6" aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" align="end">
+                <div className="flex flex-col">
+                  <Link to={mounted && isAuthenticated ? '/profile' : '/login'} className="px-3 py-2 text-sm hover:bg-surface rounded">{mounted && isAuthenticated ? t('navigation.profile','Profile') : t('navigation.login','Login')}</Link>
+                  {mounted && isAuthenticated && user && isAdminRole(user.role) && (
+                    <Link to="/admin" className="px-3 py-2 text-sm hover:bg-surface rounded">{t('admin.layout.title','Admin Panel')}</Link>
+                  )}
+                  {mounted && isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={() => { dispatch(logout()); navigate('/'); }}
+                      className="px-3 py-2 text-sm hover:bg-surface rounded text-left"
+                    >
+                      {t('navigation.logout','Logout')}
+                    </button>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Mobile: burger beside search opens settings slide-over */}
@@ -137,42 +178,41 @@ export function Header() {
 
       {/* Mobile slide-over menu */}
       {isMenuOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/30 z-[60]"
-            aria-hidden="true"
-            onClick={() => setIsMenuOpen(false)}
-          />
-          <aside
-            id={mobileMenuId}
-            role="dialog"
-            aria-modal="true"
-            className="fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[70] border-l border-border shadow-xl flex flex-col"
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <div className="flex items-center gap-3">
-                <Logo />
-                <h2 className="text-base font-semibold">{t('navigation.settings')}</h2>
-              </div>
-              <button
-                type="button"
-                className="p-2 rounded-md hover:bg-surface-alt"
-                aria-label={t('navigation.closeMenu')}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="p-4 space-y-4">
-              <CurrencySwitcher variant="compact" showLabel={true} />
-              <LanguageSwitcherDropdown />
-              <ThemeSwitcher />
-            </div>
-          </aside>
-        </>
+        <div
+          className="fixed inset-0 bg-black/40 z-[9999]"
+          aria-hidden="true"
+          onClick={() => setIsMenuOpen(false)}
+        />
       )}
+
+      <aside
+        id={mobileMenuId}
+        role="dialog"
+        aria-modal={isMenuOpen}
+        aria-hidden={!isMenuOpen}
+        className={`fixed right-0 top-0 h-full w-80 max-w-[85%] bg-background z-[10000] border-l border-border shadow-xl flex flex-col transform transition-transform duration-300 ease-in-out ${isMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'}`}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="flex items-center gap-3">
+            <Logo />
+          </div>
+          <button
+            type="button"
+            className="p-2 rounded-md hover:bg-surface-alt"
+            aria-label={t('navigation.closeMenu')}
+            onClick={() => setIsMenuOpen(false)}
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          <LanguageDrawerButton />
+          <CurrencyDrawerButton />
+          <ThemeDrawerButton />
+        </div>
+      </aside>
     </header>
   );
 }

@@ -32,21 +32,54 @@ export function Navigate({ to, replace = false }: { to: string; replace?: boolea
   return null;
 }
 
-// useLocation shim (partial) - server-safe: do not call next/navigation hooks during build
+// useLocation shim (reactive) - server-safe: do not call next/navigation hooks during build
 export function useLocation() {
   if (typeof window === 'undefined') {
     return { pathname: '', search: '', hash: '' } as const;
   }
-  const pathname = window.location.pathname;
-  const search = window.location.search || '';
-  return {
-    pathname,
-    search,
-    hash: window.location.hash || ''
-  } as const;
+
+  const getLoc = () => ({ pathname: window.location.pathname, search: window.location.search || '', hash: window.location.hash || '' });
+
+  const [loc, setLoc] = React.useState(getLoc);
+
+  React.useEffect(() => {
+    const onChange = () => setLoc(getLoc());
+
+    // Patch history methods once per window to emit events when called
+    if (!(window as any).__routerShimPatched) {
+      (window as any).__routerShimPatched = true;
+      const origPush = history.pushState;
+      const origReplace = history.replaceState;
+      const patched = (orig: typeof origPush, name: string) => function (this: any, ...args: any[]) {
+        const result = orig.apply(this, args as any);
+        try { window.dispatchEvent(new Event(name)); } catch {}
+        try { window.dispatchEvent(new Event('navigation')); } catch {}
+        return result;
+      };
+      (history as any).pushState = patched(origPush, 'pushstate');
+      (history as any).replaceState = patched(origReplace, 'replacestate');
+    }
+
+    window.addEventListener('popstate', onChange);
+    window.addEventListener('pushstate', onChange);
+    window.addEventListener('replacestate', onChange);
+    window.addEventListener('navigation', onChange);
+
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('pushstate', onChange);
+      window.removeEventListener('replacestate', onChange);
+      window.removeEventListener('navigation', onChange);
+    };
+  }, []);
+
+  return loc as const;
 }
 
 // useParams shim (server-safe)
+// This shim attempts to extract a single 'id' param from common URL patterns.
+// It must avoid treating reserved route segments (like 'new' or 'edit') as ids,
+// because Next file-based routes coexist with react-router-style route usage in the codebase.
 export function useParams<T extends Record<string, string>>() {
   if (typeof window === 'undefined') {
     return {} as T;
@@ -55,12 +88,18 @@ export function useParams<T extends Record<string, string>>() {
   // Attempt to map common param patterns, e.g. /product/:id or /products/:id
   const params: Record<string,string> = {};
   const idx = parts.findIndex(p => p === 'product' || p === 'products' || p === 'product-detail');
+  // Reserved path segments that should not be treated as resource identifiers
+  const reserved = new Set(['new', 'edit', 'create', 'list', 'add']);
   if (idx !== -1 && parts.length > idx + 1) {
-    params['id'] = parts[idx + 1];
+    const candidate = parts[idx + 1];
+    // If candidate is a reserved word (e.g., 'new'), do not treat it as an id.
+    if (candidate && !reserved.has(candidate)) {
+      params['id'] = candidate;
+    }
   } else if (parts.length > 0) {
-    // fallback: last segment as id if looks like an id (contains '-' or alphanumeric)
+    // fallback: last segment as id if it doesn't look like a reserved word
     const last = parts[parts.length - 1];
-    if (last && last.length > 0) params['id'] = last;
+    if (last && last.length > 0 && !reserved.has(last)) params['id'] = last;
   }
   return params as T;
 }

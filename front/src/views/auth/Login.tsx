@@ -198,8 +198,9 @@ export function Login() {
           {/* Demo Credentials */}
           <div className="bg-surface border border-border rounded-md p-4">
             <p className="text-sm font-medium text-foreground mb-2">Demo Credentials:</p>
-            <p className="text-sm text-foreground-muted">Email: demo@example.com</p>
-            <p className="text-sm text-foreground-muted">Password: password123</p>
+            <p className="text-sm text-foreground-muted">Email: admin@example.com</p>
+            <p className="text-sm text-foreground-muted">Password: admin123</p>
+            <p className="mt-2 text-xs text-foreground-muted">(Use register to create your own account)</p>
           </div>
         </form>
 
