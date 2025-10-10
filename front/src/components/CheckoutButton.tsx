@@ -13,10 +13,30 @@ export default function CheckoutButton({ items }: { items: { productId: string; 
         return;
       }
 
+      // Create an order on the backend first so it can be tracked in the admin panel.
+      // The payments endpoint will associate the Stripe session with this order via metadata.orderId.
+      let orderId: string | undefined;
+      try {
+        const createOrderRes = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items }),
+        });
+        if (createOrderRes.ok) {
+          const created = await createOrderRes.json();
+          orderId = created?.id;
+        } else {
+          // Non-fatal: continue to create checkout session, backend will create a pending order if needed
+          console.warn('Order creation before checkout returned non-ok status', createOrderRes.status);
+        }
+      } catch (err) {
+        console.warn('Failed to create order before checkout, continuing:', err);
+      }
+
       const res = await fetch('/api/payments/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, metadata: orderId ? { orderId } : undefined }),
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
