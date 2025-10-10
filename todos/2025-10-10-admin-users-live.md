@@ -18,9 +18,9 @@ Files to change:
 
 Subtasks:
 1. Add todo file (DONE).
-2. Update backend controller to require JwtGuard + PermissionsGuard (IN PROGRESS).
-3. Update frontend AdminUsers to use http.get('/users') and remove mock data (IN PROGRESS).
+2. Update backend controller to require JwtGuard + PermissionsGuard (DONE).
+3. Update frontend AdminUsers to use http.get('/users') and remove mock data (DONE).
 4. Restart backend and frontend and verify behavior by logging in as admin and opening Admin → Users. (PENDING)
-5. Mark todo completed after verification.
+5. Mark todo completed after verification. (PENDING)
 
 Owner: assistant
