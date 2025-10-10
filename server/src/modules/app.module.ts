@@ -25,7 +25,7 @@ import { UsersModule } from './users/users.module.js';
     // Payments module for Stripe integration
     PaymentsModule,
     // Users module: exposes users list for admin UI
-    (await import('./users/users.module.js')).UsersModule,
+    UsersModule,
   ],
 })
 export class AppModule {}
