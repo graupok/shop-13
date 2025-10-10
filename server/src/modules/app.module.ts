@@ -9,6 +9,7 @@ import { FavouritesModule } from './favourites/favourites.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { FilesModule } from './files/files.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
