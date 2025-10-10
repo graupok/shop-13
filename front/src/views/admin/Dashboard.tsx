@@ -374,28 +374,22 @@ export function AdminDashboard() {
           </h2>
 
           <div className="space-y-4">
-            {[
-              { name: 'Wireless Headphones Pro', sales: 156, revenue: 46740, image: 'https://picsum.photos/40/40?random=1' },
-              { name: 'Gaming Laptop RTX', sales: 89, revenue: 142391, image: 'https://picsum.photos/40/40?random=2' },
-              { name: 'Smartphone Ultra 256GB', sales: 67, revenue: 60299, image: 'https://picsum.photos/40/40?random=3' },
-              { name: 'Eco-Friendly Yoga Mat', sales: 234, revenue: 14034, image: 'https://picsum.photos/40/40?random=4' },
-              { name: 'Cotton T-Shirt Pack', sales: 445, revenue: 22245, image: 'https://picsum.photos/40/40?random=5' }
-            ].map((product, index) => (
-              <div key={index} className="flex items-center justify-between">
+            {topProducts.map((product, index) => (
+              <div key={product.productId || index} className="flex items-center justify-between">
                 <div className="flex items-center">
                   <img
-                    src={product.image}
-                    alt={product.name}
+                    src={product.image || '/placeholder.svg'}
+                    alt={product.title}
                     className="w-10 h-10 rounded-lg object-cover"
                   />
                   <div className="ml-3">
-                    <p className="text-sm font-medium text-foreground">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">{product.sales} sold</p>
+                    <p className="text-sm font-medium text-foreground">{product.title}</p>
+                    <p className="text-xs text-muted-foreground">{product.unitsSold} sold</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-foreground">
-                    ${product.revenue.toLocaleString()}
+                    ${Number(product.revenue || 0).toLocaleString()}
                   </p>
                 </div>
               </div>
