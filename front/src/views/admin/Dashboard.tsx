@@ -80,31 +80,44 @@ export function AdminDashboard() {
         const totalUsers = Array.isArray(users) ? users.length : 0;
         const totalRevenue = Array.isArray(orders) ? orders.reduce((sum, o: any) => sum + (Number(o.total) || 0), 0) : 0;
 
-        // Recent activity: prefer audit logs from client-side AuditAPI, fallback to latest orders/users
-        const { AuditAPI } = await import('../../shared/api/audit');
-        const logs = AuditAPI.list({ limit: 10 });
-        const toAgo = (ts: string) => {
-          const diff = Date.now() - new Date(ts).getTime();
-          const m = Math.floor(diff / 60000); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
-          const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
-          const d = Math.floor(h / 24); return `${d} d ago`;
-        };
-
-        let recentActivity = logs.map(l => ({
-          id: l.id,
-          type: (l.entity === 'product' ? 'product' : l.entity === 'category' ? 'product' : l.entity === 'settings' ? 'user' : 'order') as 'order'|'product'|'user',
-          message: `${l.userEmail || 'System'} ${l.action} ${l.entity}${l.entityId ? ` (${l.entityId})` : ''}`,
-          timestamp: toAgo(l.timestamp)
-        }));
-
-        // If no audit logs exist, synthesize simple recent activity from orders/users
-        if (recentActivity.length === 0) {
-          recentActivity = [];
-          if (Array.isArray(orders)) {
-            recentActivity.push(...orders.slice(0, 5).map(o => ({ id: o.id, type: 'order' as const, message: `Order ${o.id} (${o.status || 'pending'})`, timestamp: toAgo(o.dateCreated || o.createdAt || new Date().toISOString()) })));
+        // Prefer server-provided recent activity when available
+        let recentActivity: any[] = [];
+        try {
+          const raRes = await fetch('/api/orders/recent?limit=10');
+          if (raRes.ok) {
+            const ra = await raRes.json();
+            // ra is expected to be array of { id, type, message, timestamp }
+            recentActivity = Array.isArray(ra) ? ra : [];
           }
-          if (recentActivity.length < 10 && Array.isArray(users)) {
-            recentActivity.push(...users.slice(0, 5).map(u => ({ id: u.id || u.email, type: 'user' as const, message: `User ${u.email} registered`, timestamp: toAgo(u.dateCreated || new Date().toISOString()) })));
+        } catch (e) {
+          // fallback to audit logs or synthesized items
+        }
+
+        if (recentActivity.length === 0) {
+          // Fallback: use client-side audit logs or synthesize from orders/users
+          const { AuditAPI } = await import('../../shared/api/audit');
+          const logs = AuditAPI.list({ limit: 10 });
+          const toAgo = (ts: string) => {
+            const diff = Date.now() - new Date(ts).getTime();
+            const m = Math.floor(diff / 60000); if (m < 1) return 'just now'; if (m < 60) return `${m} min ago`;
+            const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
+            const d = Math.floor(h / 24); return `${d} d ago`;
+          };
+
+          recentActivity = logs.map(l => ({
+            id: l.id,
+            type: (l.entity === 'product' ? 'product' : l.entity === 'category' ? 'product' : l.entity === 'settings' ? 'user' : 'order') as 'order'|'product'|'user',
+            message: `${l.userEmail || 'System'} ${l.action} ${l.entity}${l.entityId ? ` (${l.entityId})` : ''}`,
+            timestamp: toAgo(l.timestamp)
+          }));
+
+          if (recentActivity.length === 0) {
+            if (Array.isArray(orders)) {
+              recentActivity.push(...orders.slice(0, 5).map(o => ({ id: o.id, type: 'order' as const, message: `Order ${o.id} (${o.status || 'pending'})`, timestamp: o.dateCreated || o.createdAt || new Date().toISOString() })));
+            }
+            if (recentActivity.length < 10 && Array.isArray(users)) {
+              recentActivity.push(...users.slice(0, 5).map(u => ({ id: u.id || u.email, type: 'user' as const, message: `User ${u.email} registered`, timestamp: u.dateCreated || new Date().toISOString() })));
+            }
           }
         }
 
