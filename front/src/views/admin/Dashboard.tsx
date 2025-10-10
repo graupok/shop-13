@@ -59,10 +59,25 @@ export function AdminDashboard() {
           await dispatch(fetchCategories()).unwrap();
         }
 
-        // Simulate loading other data
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Fetch live orders and users from the backend and compute totals
+        let orders: any[] = [];
+        let users: any[] = [];
+        try {
+          const ordersRes = await fetch('/api/orders');
+          if (ordersRes.ok) orders = await ordersRes.json();
+        } catch (e) { /* ignore */ }
 
-        // Build recent activity from audit logs
+        try {
+          const usersRes = await fetch('/api/users');
+          if (usersRes.ok) users = await usersRes.json();
+        } catch (e) { /* ignore */ }
+
+        // Compute totals
+        const totalOrders = Array.isArray(orders) ? orders.length : 0;
+        const totalUsers = Array.isArray(users) ? users.length : 0;
+        const totalRevenue = Array.isArray(orders) ? orders.reduce((sum, o: any) => sum + (Number(o.total) || 0), 0) : 0;
+
+        // Recent activity: prefer audit logs from client-side AuditAPI, fallback to latest orders/users
         const { AuditAPI } = await import('../../shared/api/audit');
         const logs = AuditAPI.list({ limit: 10 });
         const toAgo = (ts: string) => {
@@ -71,19 +86,31 @@ export function AdminDashboard() {
           const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
           const d = Math.floor(h / 24); return `${d} d ago`;
         };
-        const recentActivity = logs.map(l => ({
+
+        let recentActivity = logs.map(l => ({
           id: l.id,
           type: (l.entity === 'product' ? 'product' : l.entity === 'category' ? 'product' : l.entity === 'settings' ? 'user' : 'order') as 'order'|'product'|'user',
           message: `${l.userEmail || 'System'} ${l.action} ${l.entity}${l.entityId ? ` (${l.entityId})` : ''}`,
           timestamp: toAgo(l.timestamp)
         }));
 
+        // If no audit logs exist, synthesize simple recent activity from orders/users
+        if (recentActivity.length === 0) {
+          recentActivity = [];
+          if (Array.isArray(orders)) {
+            recentActivity.push(...orders.slice(0, 5).map(o => ({ id: o.id, type: 'order' as const, message: `Order ${o.id} (${o.status || 'pending'})`, timestamp: toAgo(o.dateCreated || o.createdAt || new Date().toISOString()) })));
+          }
+          if (recentActivity.length < 10 && Array.isArray(users)) {
+            recentActivity.push(...users.slice(0, 5).map(u => ({ id: u.id || u.email, type: 'user' as const, message: `User ${u.email} registered`, timestamp: toAgo(u.dateCreated || new Date().toISOString()) })));
+          }
+        }
+
         setStats({
           totalProducts: products.length || 0,
           totalCategories: categories.length || 0,
-          totalOrders: 0,
-          totalUsers: 0,
-          totalRevenue: 0,
+          totalOrders,
+          totalUsers,
+          totalRevenue,
           recentActivity,
         });
       } catch (error) {
