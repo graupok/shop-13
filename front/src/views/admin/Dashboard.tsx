@@ -116,6 +116,17 @@ export function AdminDashboard() {
           totalRevenue,
           recentActivity,
         });
+
+        // Load top products from server
+        try {
+          const tpRes = await fetch(`/api/orders/top-products?limit=5`);
+          if (tpRes.ok) {
+            const tp = await tpRes.json();
+            setTopProducts(Array.isArray(tp) ? tp : []);
+          }
+        } catch (e) {
+          // ignore
+        }
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
       } finally {
