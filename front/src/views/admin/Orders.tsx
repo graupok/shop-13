@@ -86,7 +86,9 @@ export function AdminOrders() {
           customerName: o.customerName || (o.user && o.user.name) || 'Guest',
           customerEmail: o.customerEmail || (o.user && o.user.email) || '',
           status: (o.status as any) || 'pending',
+          // Prefer Stripe payment status when present, otherwise fall back to order status
           paymentStatus: (o.payment && o.payment.payment_status) ? (o.payment.payment_status as any) : ((o.status === 'paid') ? 'paid' : 'pending'),
+          paymentIntent: o.payment && o.payment.payment_intent ? (o.payment.payment_intent as string) : undefined,
           items: o.items || [],
           subtotal: o.subtotal || o.total || 0,
           tax: o.tax || 0,
