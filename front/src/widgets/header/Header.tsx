@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Logo } from '../../components/logo/Logo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Popover, PopoverTrigger, PopoverContent } from '../../shared/ui/popover';
+import { useAppSelector, useAppDispatch } from '../../core/hooks';
+import { selectUser, logout } from '../../features/auth/authSlice';
+import { isAdminRole } from '../../shared/lib/permissions';
 import { useAppSelector } from '../../core/hooks';
 import { selectCartItemCount } from '../../features/cart/cartSlice';
 import { selectFavouritesCount } from '../../features/favourites/favouritesSlice';
@@ -18,6 +22,9 @@ import { ThemeDrawerButton } from '../../features/theme-switcher/ThemeDrawer';
 export function Header() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
 
   const cartItemCount = useAppSelector(selectCartItemCount);
   const favouritesCount = useAppSelector(selectFavouritesCount);
