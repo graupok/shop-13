@@ -23,5 +23,6 @@ Subtasks:
 
 Progress log:
 - 2025-10-10T04:XXZ - Created todo and started backend test.
+- 2025-10-10T04:XXZ - Backend registration test succeeded (POST /api/auth/register returned 201 for a new email). Frontend register dispatch should handle this response and persist token.
 
 Owner: assistant
